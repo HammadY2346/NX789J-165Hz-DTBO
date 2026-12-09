@@ -1,14 +1,11 @@
-# RedMagic 10 Pro / 10S Pro — NX789J 165Hz DTBO (Android 16): display overclocking to a stable 165 Hz refresh rate.
+# RedMagic 10 Pro / 10S Pro — NX789J 165Hz DTBO & Display Fix (Android 16)
 
-Adds a **native 165 Hz** display mode to the RedMagic 10 Pro / 10S Pro
-(`NX789J` / `NX789S`), which ship capped at 144 Hz. Made and tested on
-**Android 16**, where it works the same on China and global firmware. Confirmed
-running — SurfaceFlinger reports a true 165.00 Hz active mode and the panel clock
-math checks out exactly.
+Adds a **native 165 Hz** display mode, tuned SurfaceFlinger offsets, thermal ceiling lift, and a systemless bypass for RedMagicOS's `120 Hz` third-party app cap on the RedMagic 10 Pro / 10S Pro (`NX789J` / `NX789S`), which ship capped at 144 Hz. Made and tested on **Android 16** (`RedMagicOS11.0.9MR` and verified compatible with `RedMagicOS11.0.14MR`), where it works the same on China and global firmware.
 
 ![device](https://img.shields.io/badge/device-NX789J%20%2F%20NX789S-red)
 ![panel](https://img.shields.io/badge/panel-RM692H5-blue)
 ![android](https://img.shields.io/badge/Android-16-green)
+![release](https://img.shields.io/badge/release-v1.3.0--aio-brightgreen)
 ![android15](https://img.shields.io/badge/Android%2015-not%20recommended-yellow)
 ![refresh](https://img.shields.io/badge/refresh-144Hz%20%E2%86%92%20165Hz-orange)
 
@@ -47,14 +44,34 @@ mode. Nothing else in the dtbo is changed. See
   rooted via a patched `init_boot`, this is done).
 - Root (KernelSU / Magisk) for the installer zip, **or** EDL / fastboot for the raw image.
 
+## What's New in v1.3.0 (Discoveries & Fixes)
+
+Flashing the 165 Hz DTBO alone exposes `timing@4` (`165 Hz`), but live testing on Android 16 (`RedMagicOS11`) uncovered three system-side bottlenecks — all fixed in `v1.3.0` without touching `/system/framework/services.jar`:
+
+1. **SurfaceFlinger 165 Hz Offsets (`/vendor/etc/display/advanced_sf_offsets.xml`):** Stock ROM omits `fps="165"` from Qualcomm's offset table read by `libcomposerextn.qti.so` (`vendor.display.target.version = 6`), causing unnecessary late frames. `v1.3.0` adds `fps="165" SfDurationPercentage="171"` (`~10.36 ms` SF budget, matching stock 144 Hz's `10.35 ms`) and `AppDuration="10333333"` across Devices 4–6 — dropping missed frames to `0.3/s` (matching stock `144 Hz`, `0` kernel DSI errors).
+2. **Thermal & Game Ceilings:** Stock `/vendor/etc/display/thermallevel_to_fps.xml` caps thermal levels 1–2 at `144 Hz` and `ro.surface_flinger.game_default_frame_rate_override` stops at `144`. Both are raised cleanly to `165` (thermal throttling levels 3–10 stay stock).
+3. **Native Bypass for RedMagicOS's `120 Hz` Third-Party App Cap:** Bytecode inspection of `/system/framework/services.jar` (`ScreenRefreshRateController`) showed `isNonStandardFpsMode()` flags `mode=4/5` and `getSettingsFpsByTopPackage()` hardcodes `120 Hz` for non-whitelisted apps & custom launchers. Meanwhile, `GlobalSettingFpsController$SettingsObserver` natively watches `Settings.System.lock_refresh_rate`, which routes through `processLockedState()` to push `165 Hz` to every app (keeping Camera safely at `60 Hz`). The `service.sh` **Smart Auto Watcher** sets `lock_refresh_rate=1` **only** when `165 Hz` (`mode=5`) is selected and clears it (`0`, `peak_refresh_rate=144.0`) in **Auto (`mode=0`)** so Auto stays on stock `60–144 Hz`.
+4. **Bootloop-Safe & OTA-Safe Rollback:** Anti-overwrite stock DTBO backup (`/data/adb/nx789j_165hz_backup/` + `/sdcard/dtbo_stock_<slot>_*.img`), SHA-256 readback verification, exact `u:object_r:vendor_configs_file:s0` SELinux labels, 2-failed-boot auto-disable guard, and OTA-safe stock DTBO restore on uninstall.
+
 ## Pick the right file for your firmware
+
+### Android 16 — All-in-One & Display Fix (`v1.3.0`, Recommended)
+
+| Package | What's inside | Download |
+|---------|---------------|----------|
+| **All-in-One (`v1.3.0-aio`) ⭐ Recommended** | 165 Hz DTBO flasher + SF Offsets (`171%`) + Thermal `165` + Smart Auto Watcher (`Auto=60–144 Hz`, `165 Hz=true 165 Hz` across apps) + OTA-safe rollback | [nx789j_165hz_aio_v1.3.0.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_aio_v1.3.0.zip) |
+| **Display Fix Only (`v1.2.3-smart-auto`)** | Systemless Display Fix only (if 165 Hz DTBO is already flashed): Smart Auto Watcher (`lock_refresh_rate=1` only in `mode=5`), `171%` SF offsets, thermal `165` | [nx789j_165hz_display_fix_v1.2.3_smart_auto.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2.3_smart_auto.zip) |
+| **Display Fix Only (`v1.2.1-stock-auto`)** | Systemless SF offsets + thermal `165` + game prop `165` only (no watcher, leaves stock Auto props untouched) | [nx789j_165hz_display_fix_v1.2.1_stock_auto.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2.1_stock_auto.zip) |
+| **Display Fix Only (`v1.2-full-165hz`)** | Systemless SF offsets + thermal `165` + sets `zte_feature_lockrefreshrate_automode=165` & `peak_refresh_rate=165.0` | [nx789j_165hz_display_fix_v1.2_full_165hz.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2_full_165hz.zip) |
+
+### DTBO-Only / Raw Images (`v1.0`)
 
 | Firmware | Installer zip (Magisk/KSU) | Raw image (EDL / fastboot) |
 |----------|----------------------------|----------------------|
-| **Android 16** | [installer zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.0/NX789J-165Hz-dtbo-A16-installer-v1.0.zip) | [dtbo_165hz.A16.img](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.0/dtbo_165hz.A16.img) |
+| **Android 16 (DTBO only)** | [NX789J-165Hz-dtbo-A16-installer-v1.0.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.0/NX789J-165Hz-dtbo-A16-installer-v1.0.zip) | [dtbo_165hz.A16.img](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.0/dtbo_165hz.A16.img) |
 | **Android 15** ⚠️ not recommended, see the warning | [installer zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.0/NX789J-165Hz-dtbo-installer-A15-v1.0.zip) | [dtbo_165_a15.img](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.0/dtbo_165_a15.img) |
 
-> All files live on the [**Releases**](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/latest) page — grab the one matching your firmware.
+> All files live on the [**Releases**](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases) page — flash **only one** display-fix/AIO zip (they share module ID `nx789j_165hz_display_fix`).
 
 > Build from **Device firmware's own dtbo** — do not cross-flash A16 on A15.
 > The DEV0 panel block is identical across the two, but the DEV1 variant and the
@@ -62,12 +79,19 @@ mode. Nothing else in the dtbo is changed. See
 
 ## Install
 
-### Option A — Installer zip (recommended)
-1. Download the zip for your firmware (above).
-2. KernelSU / Magisk → **Modules → Install from storage** → pick the zip.
-3. It checks your device, **backs up your current dtbo** to
-   `/sdcard/dtbo_stock_<slot>_<date>.img`, writes the 165 Hz image, and asks you to reboot.
+### Option A — All-in-One Installer zip (recommended)
+> **KernelSU / SukiSU Ultra Note:** Because `v1.3.0-aio` and the standalone Display Fix zips overlay files under `/vendor/etc/display/`, make sure `meta-overlayfs` / `meta-overlayfsx` is active. If SukiSU Ultra reports *"Pending changes — Reboot to apply changes first"*, reboot once first, then install.
+
+1. Download **`nx789j_165hz_aio_v1.3.0.zip`** (or flash the `v1.0` DTBO zip + one standalone Display Fix zip).
+2. SukiSU Ultra / KernelSU / Magisk → **Modules → Install from storage** → pick the zip.
+3. It checks your device & SDK (`35`/`36`), backs up your current `dtbo_<slot>` to `/data/adb/nx789j_165hz_backup/` **and** `/sdcard/dtbo_stock_<slot>_<date>.img`, flashes & SHA-256 verifies the 165 Hz `dtbo`, and stages the systemless Display Fix overlays.
 4. Reboot.
+
+Or via ADB (`ksud`):
+```sh
+adb shell su -c "ksud module install /sdcard/Download/nx789j_165hz_aio_v1.3.0.zip"
+adb reboot
+```
 
 ### Option B — Raw image via EDL (ZTE / nubia tool)
 Recommended on RedMagic, where fastboot can be unreliable. Flash **only the `dtbo`
@@ -103,16 +127,23 @@ make sure no battery saver / 60 Hz lock is active. On Android 16 that page lists
 can add 165 Hz there, which is not recommended right now (see the Android 15
 warning at the top).
 
-Verify:
+Verify via ADB or run the included automated diagnostic suite ([tests/test_165hz.py](tests/test_165hz.py)) while actively scrolling on the device:
 ```sh
-adb shell "dumpsys SurfaceFlinger | grep -iE 'activeMode|peak-refresh|FPS '"
-# expect: activeMode ... 165.00 Hz   and   FPS ... cur:165
+adb shell "dumpsys SurfaceFlinger | grep -iE 'app duration|sf duration|refresh-rate|165\.00'"
+adb shell settings get system lock_refresh_rate
+adb shell settings get global ScreenRefreshRateController_resultFps
+
+# Automated diagnostic + 144 Hz vs 165 Hz comparison suite
+python tests/test_165hz.py --duration 6
+python tests/test_165hz.py --compare --duration 6
+python tests/test_165hz.py --duration 10 --save
 ```
 
 ## Restore stock
 
-Flash your stock dtbo back the same way — **EDL**, writing **only** the `dtbo`
-partition with the backup you made (or the one the installer zip saved to `/sdcard`):
+- **If using `nx789j_165hz_aio_v1.3.0.zip`:** Simply disable/uninstall the module in SukiSU Ultra / KernelSU / Magisk and reboot. Its `uninstall.sh` resets all refresh-rate settings (`peak_refresh_rate`, `min_refresh_rate`, `lock_refresh_rate`, `mode 5 → 4`, `all_refresh_rate`) and automatically restores your stock `dtbo` **if** an OTA hasn't already overwritten it.
+- **Manual / EDL restore:** Flash your stock dtbo back via **EDL**, writing **only** the `dtbo`
+  partition with the backup from `/sdcard/dtbo_stock_<slot>_<date>.img`:
 ```sh
 # with bkerler's edl (or use your ZTE/nubia tool box / QFIL):
 edl w dtbo dtbo.stock.img
@@ -121,8 +152,7 @@ Because EDL can rewrite any partition, a bad dtbo flash is always recoverable.
 
 ## After a firmware update
 
-An OTA resets `dtbo` to stock. Just flash the installer zip again (it re-backs-up
-and re-applies).
+An OTA resets `dtbo` to stock. Just flash `nx789j_165hz_aio_v1.3.0.zip` (or the DTBO installer) again — it re-backs-up the new OTA's stock `dtbo` and re-applies `165 Hz`.
 
 ## Why this is a stable, fixed 165 Hz
 

@@ -59,3 +59,44 @@ v_total: 2760  h_total: 1244  clk: 566517
 
 Panel clock math: `566517 kHz / (2760 × 1244) = 165.0 Hz` exactly, and the active
 `TransferTime` is the injected 5442 µs.
+
+
+---
+
+## Part 2: Display Pipeline Discoveries & Software Fixes (`v1.2`–`v1.3`)
+
+Live reverse-engineering on `RedMagicOS11.0.9MR` and `11.0.14MR` (`NX789J`, `vendor.display.target.version = 6`) uncovered why flashing `dtbo_165.img` alone still left late frames and `120 Hz` app caps, along with exact measurements of how the `RM692H5` DDIC behaves at `165 Hz`.
+
+### 1. SurfaceFlinger Offset Tuning (`libcomposerextn.qti.so` & `advanced_sf_offsets.xml`)
+
+- Disassembly of `/system_ext/lib64/libcomposerextn.qti.so` confirmed SurfaceFlinger actively reads `/vendor/etc/display/advanced_sf_offsets.xml` for `<Device version="6">` (`vendor.display.target.version = 6`).
+- Stock firmware stops at `fps="144" SfDurationPercentage="149" AppDuration="10333333"`.
+- For `fps="165"`, setting **`SfDurationPercentage="171"`** and **`AppDuration="10333333"`** yields `~10.36 ms` SF budget (`presentationDeadlineNanos = 11363637`, `appVsyncOffsetNanos = 3545454`), matching stock `144 Hz`'s `10.35 ms` SF budget (`10347222 ns`).
+
+Side-by-side live measurement (`tests/test_165hz.py --compare --duration 6`, 7/7 mode hits each):
+
+| Metric | Stock `144 Hz` (`mode=4`) | Tuned `165 Hz` (`mode=5`, `v1.2+`) |
+|--------|---------------------------|------------------------------------|
+| App / SF Duration | `10.33 ms` / `10.35 ms` | `10.33 ms` / `10.36 ms` |
+| Missed Frames (6s active) | `+2 total` (`0.3/s`, `+2 HWC`, `+1 GPU`) | `+2 total` (`0.3/s`, `+2 HWC`, `+1 GPU`) |
+| Kernel DSI Errors (`dmesg`) | `0` | `0` |
+
+### 2. Thermal Ceiling & Game Frame Rate Override
+
+- `/vendor/etc/display/thermallevel_to_fps.xml` caps thermal levels `1` and `2` at `144` on stock. The module raises levels `1` and `2` to `165` while leaving thermal throttling steps `3–10` (`120 / 90 / 60 Hz`) untouched.
+- `system.prop` sets `ro.surface_flinger.game_default_frame_rate_override=165` (stock = `144`).
+
+### 3. Bypassing RedMagicOS's `120 Hz` Third-Party App Cap (`services.jar`)
+
+Even with `165 Hz` selected in Display Settings (`refresh_rate_mode = 5`), third-party apps (e.g., Refresh Rate Checker) and custom launchers (`OneUIHome`) were capped at `120.00 Hz` while `com.android.settings` ran at `165.00 Hz`. Disassembling `ScreenRefreshRateController` and `GlobalSettingFpsController` inside `/system/framework/services.jar` revealed why:
+
+1. `ScreenRefreshRateController.isNonStandardFpsMode()` returns `true` for both `mode = 4` (`144 Hz`) and `mode = 5` (`165 Hz`).
+2. `ScreenRefreshRateController.getSettingsFpsByTopPackage()` checks `isNonStandardFpsMode()` and returns a hardcoded `120` for any package not in `ScreenRefreshRateUtils.sNonStandardHighestFpsPkgList`.
+3. **Native safe bypass:** `GlobalSettingFpsController$SettingsObserver` actively monitors `Settings.System.lock_refresh_rate` (`0` = off, `1` = on). When `lock_refresh_rate = 1` and `refresh_rate_mode = 5` (`sSettingFps = 165`), `processAppForeground()` takes `processLockedState()`, sending `165 Hz` directly to `SurfaceControl` for third-party apps and launchers while keeping Camera and low-FPS package types at `60 Hz` and preserving AOD / thermal / power-save behavior — zero `/system/framework/services.jar` edits required.
+4. **Auto-mode guardrail:** Because `GlobalSettingFpsController.convertModeToValue(0)` locks Auto mode to `sLockRRValue` (`120 Hz`) whenever `lock_refresh_rate == 1`, `service.sh`'s Smart Auto Watcher sets `lock_refresh_rate = 1` **only** when `refresh_rate_mode == 5` (`165 Hz`) and forces `lock_refresh_rate = 0` + `peak_refresh_rate = 144.0` when **Auto (`mode = 0`)** is active.
+
+### 4. Hardware TE Engineering Note on `RM692H5`
+
+- Inspecting `dtbo_165.img` at the DCS command level showed that `timing@4` (`165 Hz`, `5442 µs`) sends the exact same 522-byte `qcom,mdss-dsi-timing-switch-command` (`fe 00`, `2f 00`, Raydium `fe 5a` / `fe 5b`) as `timing@3` (`144 Hz`, `6235 µs`).
+- Live SurfaceFlinger VSYNC tracking at `165.00 Hz` measures `mPeriod ≈ 5.554 ms` (`~180.04 Hz`, `+9.12%` vs ideal `6.061 ms`), compared to `+0.17%` at `144 Hz` (`6.933 ms`).
+- Undocumented Raydium DDIC timing registers (`fe 34 / 5a / 5b / d2`) are intentionally left untouched for OLED panel safety, and `SfDurationPercentage="171"` absorbs the delta cleanly (`0.3/s` missed frames, `0` kernel DSI errors).
