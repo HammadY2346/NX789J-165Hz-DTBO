@@ -1,6 +1,6 @@
 # RedMagic 10 Pro / 10S Pro — NX789J 165Hz DTBO & Display Fix (Android 16)
 
-Adds a **native 165 Hz** display mode, tuned SurfaceFlinger offsets, thermal ceiling lift, and a systemless bypass for RedMagicOS's `120 Hz` third-party app cap on the RedMagic 10 Pro / 10S Pro (`NX789J` / `NX789S`), which ship capped at 144 Hz. Made and tested on **Android 16** (`RedMagicOS11.0.9MR` and verified compatible with `RedMagicOS11.0.14MR`), where it works the same on China and global firmware.
+Adds a **`165 Hz` software display mode (`timing@4`)**, tuned SurfaceFlinger offsets, thermal ceiling lift, and a systemless bypass for RedMagicOS's `120 Hz` third-party app cap on the RedMagic 10 Pro / 10S Pro (`NX789J` / `NX789S`), which ship capped at 144 Hz. Made and tested on **Android 16** (`RedMagicOS11.0.9MR` & `RedMagicOS11.0.14MR`), where it works the same on China and global firmware.
 
 ![device](https://img.shields.io/badge/device-NX789J%20%2F%20NX789S-red)
 ![panel](https://img.shields.io/badge/panel-RM692H5-blue)
@@ -8,6 +8,13 @@ Adds a **native 165 Hz** display mode, tuned SurfaceFlinger offsets, thermal cei
 ![release](https://img.shields.io/badge/release-v1.3.0--aio-brightgreen)
 ![android15](https://img.shields.io/badge/Android%2015-not%20recommended-yellow)
 ![refresh](https://img.shields.io/badge/refresh-144Hz%20%E2%86%92%20165Hz-orange)
+
+> [!IMPORTANT]
+> **Measured Hardware Output (`~144.2 Hz` physical TE cap):** Live Choreographer/frame-rate measurement on `NX789J` (matching the same finding on RedMagic 11 Pro `NX809J`) confirms that while Android `DisplayMode`, `SurfaceFlinger` (`165.00 Hz`, `SF duration 10.36 ms`), and `msm_drm` (`mdp_transfer_time = 5442 µs`) all switch to `165 Hz` mode, `timing@4` reuses `timing@3` (`144 Hz`)'s 522-byte Raydium `RM692H5` `2f 00` DCS command with `qcom,mdss-dsi-te-using-te-pin = true`. Because the DDIC's hardware TE pin still pulses at **`~144.2 Hz` (`143.8–144.9 Hz` measured)**, actual physical panel output remains capped around `~144.2 Hz` until a real `>144 Hz` `RM692H5` DCS command is discovered.
+>
+> **What `v1.3.0-aio` / `v1.2.3-smart-auto` genuinely delivers right now:**
+> 1. **Unlocks true `~144.2 Hz` in 3rd-party apps & custom launchers** by bypassing RedMagicOS's `120 Hz` per-app cap (`lock_refresh_rate=1` only when `mode=5` is active; **Auto** stays stock `60–144 Hz` and **Camera** stays `60 Hz`).
+> 2. **Exposes `165 Hz` to apps/games** querying `Display.getRefreshRate()` and shortens MIPI DSI burst transfer time (`6235 µs → 5442 µs`) with tuned `171%` SF offsets (`0.3/s` missed frames, `0` kernel DSI errors).
 
 > ⚠️ **Read the warnings.** This drives the panel above its rated 144 Hz by
 > modifying the device-tree overlay. A bad flash gives a **black screen**
@@ -50,7 +57,7 @@ Flashing the 165 Hz DTBO alone exposes `timing@4` (`165 Hz`), but live testing o
 
 1. **SurfaceFlinger 165 Hz Offsets (`/vendor/etc/display/advanced_sf_offsets.xml`):** Stock ROM omits `fps="165"` from Qualcomm's offset table read by `libcomposerextn.qti.so` (`vendor.display.target.version = 6`), causing unnecessary late frames. `v1.3.0` adds `fps="165" SfDurationPercentage="171"` (`~10.36 ms` SF budget, matching stock 144 Hz's `10.35 ms`) and `AppDuration="10333333"` across Devices 4–6 — dropping missed frames to `0.3/s` (matching stock `144 Hz`, `0` kernel DSI errors).
 2. **Thermal & Game Ceilings:** Stock `/vendor/etc/display/thermallevel_to_fps.xml` caps thermal levels 1–2 at `144 Hz` and `ro.surface_flinger.game_default_frame_rate_override` stops at `144`. Both are raised cleanly to `165` (thermal throttling levels 3–10 stay stock).
-3. **Native Bypass for RedMagicOS's `120 Hz` Third-Party App Cap:** Bytecode inspection of `/system/framework/services.jar` (`ScreenRefreshRateController`) showed `isNonStandardFpsMode()` flags `mode=4/5` and `getSettingsFpsByTopPackage()` hardcodes `120 Hz` for non-whitelisted apps & custom launchers. Meanwhile, `GlobalSettingFpsController$SettingsObserver` natively watches `Settings.System.lock_refresh_rate`, which routes through `processLockedState()` to push `165 Hz` to every app (keeping Camera safely at `60 Hz`). The `service.sh` **Smart Auto Watcher** sets `lock_refresh_rate=1` **only** when `165 Hz` (`mode=5`) is selected and clears it (`0`, `peak_refresh_rate=144.0`) in **Auto (`mode=0`)** so Auto stays on stock `60–144 Hz`.
+3. **Native Bypass for RedMagicOS's `120 Hz` Third-Party App Cap:** Bytecode inspection of `/system/framework/services.jar` (`ScreenRefreshRateController`) showed `isNonStandardFpsMode()` flags `mode=4/5` and `getSettingsFpsByTopPackage()` hardcodes `120 Hz` for non-whitelisted apps & custom launchers. Meanwhile, `GlobalSettingFpsController$SettingsObserver` natively watches `Settings.System.lock_refresh_rate`, which routes through `processLockedState()` to bypass the `120 Hz` cap on every app (keeping Camera safely at `60 Hz`), lifting third-party apps from `120 Hz` up to the panel's real `~144.2 Hz` scanout. The `service.sh` **Smart Auto Watcher** sets `lock_refresh_rate=1` **only** when `165 Hz` (`mode=5`) is selected and clears it (`0`, `peak_refresh_rate=144.0`) in **Auto (`mode=0`)** so Auto stays on stock `60–144 Hz`.
 4. **Bootloop-Safe & OTA-Safe Rollback:** Anti-overwrite stock DTBO backup (`/data/adb/nx789j_165hz_backup/` + `/sdcard/dtbo_stock_<slot>_*.img`), SHA-256 readback verification, exact `u:object_r:vendor_configs_file:s0` SELinux labels, 2-failed-boot auto-disable guard, and OTA-safe stock DTBO restore on uninstall.
 
 ## Pick the right file for your firmware
@@ -59,7 +66,7 @@ Flashing the 165 Hz DTBO alone exposes `timing@4` (`165 Hz`), but live testing o
 
 | Package | What's inside | Download |
 |---------|---------------|----------|
-| **All-in-One (`v1.3.0-aio`) ⭐ Recommended** | 165 Hz DTBO flasher + SF Offsets (`171%`) + Thermal `165` + Smart Auto Watcher (`Auto=60–144 Hz`, `165 Hz=true 165 Hz` across apps) + OTA-safe rollback | [nx789j_165hz_aio_v1.3.0.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_aio_v1.3.0.zip) |
+| **All-in-One (`v1.3.0-aio`) ⭐ Recommended** | 165 Hz DTBO flasher + SF Offsets (`171%`) + Thermal `165` + Smart Auto Watcher (`Auto=60–144 Hz`, `mode 5` unlocks `120 → ~144.2 Hz` across apps) + OTA-safe rollback | [nx789j_165hz_aio_v1.3.0.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_aio_v1.3.0.zip) |
 | **Display Fix Only (`v1.2.3-smart-auto`)** | Systemless Display Fix only (if 165 Hz DTBO is already flashed): Smart Auto Watcher (`lock_refresh_rate=1` only in `mode=5`), `171%` SF offsets, thermal `165` | [nx789j_165hz_display_fix_v1.2.3_smart_auto.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2.3_smart_auto.zip) |
 | **Display Fix Only (`v1.2.1-stock-auto`)** | Systemless SF offsets + thermal `165` + game prop `165` only (no watcher, leaves stock Auto props untouched) | [nx789j_165hz_display_fix_v1.2.1_stock_auto.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2.1_stock_auto.zip) |
 | **Display Fix Only (`v1.2-full-165hz`)** | Systemless SF offsets + thermal `165` + sets `zte_feature_lockrefreshrate_automode=165` & `peak_refresh_rate=165.0` | [nx789j_165hz_display_fix_v1.2_full_165hz.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2_full_165hz.zip) |
@@ -81,6 +88,8 @@ Flashing the 165 Hz DTBO alone exposes `timing@4` (`165 Hz`), but live testing o
 
 ### Option A — All-in-One Installer zip (recommended)
 > **KernelSU / SukiSU Ultra Note:** Because `v1.3.0-aio` and the standalone Display Fix zips overlay files under `/vendor/etc/display/`, make sure `meta-overlayfs` / `meta-overlayfsx` is active. If SukiSU Ultra reports *"Pending changes — Reboot to apply changes first"*, reboot once first, then install.
+>
+> **Module Conflict Detector Note:** If you also use GPU driver modules (e.g. `adreno_gpu_driver`), Module Conflict Detector may report `[LOW][path_collision] /vendor (entry_types=symlink)`. That is a harmless false positive caused by KernelSU's shared `system/vendor -> ../vendor` directory symlink — our module only overlays two XMLs in `/vendor/etc/display/`, so there are zero overlapping files and both modules work together cleanly.
 
 1. Download **`nx789j_165hz_aio_v1.3.0.zip`** (or flash the `v1.0` DTBO zip + one standalone Display Fix zip).
 2. SukiSU Ultra / KernelSU / Magisk → **Modules → Install from storage** → pick the zip.
@@ -154,14 +163,9 @@ Because EDL can rewrite any partition, a bad dtbo flash is always recoverable.
 
 An OTA resets `dtbo` to stock. Just flash `nx789j_165hz_aio_v1.3.0.zip` (or the DTBO installer) again — it re-backs-up the new OTA's stock `dtbo` and re-applies `165 Hz`.
 
-## Why this is a stable, fixed 165 Hz
+## Why SurfaceFlinger reports 165 Hz while TE stays ~144.2 Hz
 
-This mod defines a **discrete, pinned 165 Hz mode** — a fixed `framerate` with a
-`transfer-time` that leaves real DSI headroom — rather than letting the DDIC
-free-run at its ceiling via an "auto/max" register. The result is a clean, locked
-165.00 Hz (`DynFPS:false`, policy pinned `[165,165]`, pixel clock lands on exactly
-165.0), instead of the refresh **hunting between 180 / 175 / 165** that an
-auto-negotiated approach can produce. Stable by design, not by luck.
+This mod defines a **discrete `165 Hz` DTBO mode** (`framerate = 165`, `mdp-transfer-time-us = 5442`, `DynFPS:false`, policy `[165,165]`) so the SoC display pipeline (`SurfaceFlinger` and `msm_drm`) does not hunt or fail mode-matching, and `advanced_sf_offsets.xml` (`171%`) keeps missed frames at `0.3/s` with `0` DSI errors. However, because the Raydium `RM692H5` DDIC (`te-using-te-pin = true`) receives the same `0x2f 0x00` command as stock `144 Hz`, physical TE-gated frame output stays at **`~144.2 Hz`**. True `>144 Hz` physical refresh on `NX789J` (and `NX809J`) requires discovering a higher-rate factory DCS sequence for `RM692H5` without risking undocumented DDIC register writes.
 
 ## Credits
 

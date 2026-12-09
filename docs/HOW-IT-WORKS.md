@@ -47,8 +47,7 @@ between firmwares.
 
 ## Verification
 
-After flashing and selecting 165, SurfaceFlinger confirms it's a true 165, not a
-mislabel:
+After flashing and selecting 165, SurfaceFlinger and `msm_drm` confirm the SoC display pipeline runs in `165 Hz` mode (`5442 µs` transfer time):
 
 ```
 activeMode = {id=1, resolution=1216x2688, vsyncRate=165.00 Hz}
@@ -57,8 +56,7 @@ FPS min:165 max:165 cur:165   TransferTime: 5442us
 v_total: 2760  h_total: 1244  clk: 566517
 ```
 
-Panel clock math: `566517 kHz / (2760 × 1244) = 165.0 Hz` exactly, and the active
-`TransferTime` is the injected 5442 µs.
+Panel clock math: `566517 kHz / (2760 × 1244) = 165.0 Hz`, and the active `TransferTime` is the injected 5442 µs. *(See Part 2, Section 4 below for why the physical DDIC TE pin still paces actual output at `~144.2 Hz`.)*
 
 
 ---
@@ -95,8 +93,9 @@ Even with `165 Hz` selected in Display Settings (`refresh_rate_mode = 5`), third
 3. **Native safe bypass:** `GlobalSettingFpsController$SettingsObserver` actively monitors `Settings.System.lock_refresh_rate` (`0` = off, `1` = on). When `lock_refresh_rate = 1` and `refresh_rate_mode = 5` (`sSettingFps = 165`), `processAppForeground()` takes `processLockedState()`, sending `165 Hz` directly to `SurfaceControl` for third-party apps and launchers while keeping Camera and low-FPS package types at `60 Hz` and preserving AOD / thermal / power-save behavior — zero `/system/framework/services.jar` edits required.
 4. **Auto-mode guardrail:** Because `GlobalSettingFpsController.convertModeToValue(0)` locks Auto mode to `sLockRRValue` (`120 Hz`) whenever `lock_refresh_rate == 1`, `service.sh`'s Smart Auto Watcher sets `lock_refresh_rate = 1` **only** when `refresh_rate_mode == 5` (`165 Hz`) and forces `lock_refresh_rate = 0` + `peak_refresh_rate = 144.0` when **Auto (`mode = 0`)** is active.
 
-### 4. Hardware TE Engineering Note on `RM692H5`
+### 4. Hardware TE Engineering Note on `RM692H5` (`~144.2 Hz` Physical Ceiling)
 
-- Inspecting `dtbo_165.img` at the DCS command level showed that `timing@4` (`165 Hz`, `5442 µs`) sends the exact same 522-byte `qcom,mdss-dsi-timing-switch-command` (`fe 00`, `2f 00`, Raydium `fe 5a` / `fe 5b`) as `timing@3` (`144 Hz`, `6235 µs`).
-- Live SurfaceFlinger VSYNC tracking at `165.00 Hz` measures `mPeriod ≈ 5.554 ms` (`~180.04 Hz`, `+9.12%` vs ideal `6.061 ms`), compared to `+0.17%` at `144 Hz` (`6.933 ms`).
-- Undocumented Raydium DDIC timing registers (`fe 34 / 5a / 5b / d2`) are intentionally left untouched for OLED panel safety, and `SfDurationPercentage="171"` absorbs the delta cleanly (`0.3/s` missed frames, `0` kernel DSI errors).
+- **DCS Register Reality (`2f 00`):** Inspecting `dtbo_165.img` at the DCS command level showed that `timing@4` (`165 Hz`, `5442 µs`) sends the exact same 522-byte `qcom,mdss-dsi-timing-switch-command` (`fe 00`, `2f 00`, Raydium `fe 5a` / `fe 5b`) as `timing@3` (`144 Hz`, `6235 µs`).
+- **Live Output Measurement:** On `NX789J` (`RedMagicOS11.0.14MR`) with `v1.3.0-aio` active (`refresh_rate_mode=5`, `lock_refresh_rate=1`, `resultFps=165`, `SurfaceFlinger activeMode = 165.00 Hz`, `TransferTime = 5442us`), live Choreographer/frame-rate measurement (`Current settings: 165Hz`) records **`143.8–144.9 Hz` (`144.3 Hz` average)**.
+- **Cross-Device Confirmation (`NX809J`):** Binary inspection of `KahramanEdit/NX809J-165Hz-DTBO` (`v2.0` `dtbo_a_165hz.img`, `BF375_RM692H5_6P8_MAGIC_DSC_CMD`) shows the exact same 3-field edit (`timing@3` `6235 µs` → `timing@4` `5454 µs`, `999`-byte `2f 00` command unchanged), and RedMagic 11 Pro users independently observed the exact same `~144 Hz` physical output ceiling.
+- **Why:** Because `RM692H5` operates in `dsi_cmd_mode` with `qcom,mdss-dsi-te-using-te-pin = true`, HWComposer waits on the DDIC's physical TE pin. `0x2f 0x00` selects the `144 Hz` factory MTP bank on the DDIC rather than an "auto/max" mode, so physical scanout stays at `~144.2 Hz`. Undocumented Raydium DDIC pages (`fe 34 / 5a / 5b / d2`) are intentionally left untouched for OLED panel safety, while `lock_refresh_rate=1` still gives third-party apps a genuine upgrade from RedMagicOS's `120 Hz` cap to `~144.2 Hz` (`0.3/s` missed frames, `0` kernel DSI errors).

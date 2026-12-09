@@ -4,7 +4,11 @@ Combines the **165 Hz RM692H5 DTBO** installer (`v1.0`, Android 16) with the new
 
 Tested on **RedMagic 10 / 10S Pro (`NX789J`)** running Android 16 (`RedMagicOS11.0.9MR`) and verified compatible with `RedMagicOS11.0.14MR` + SukiSU Ultra (`meta-overlayfsx`).
 
-> ⚠️ **KernelSU / SukiSU Ultra Note:** Keep `meta-overlayfs` / `meta-overlayfsx` enabled so `/vendor/etc/display/` overlays mount at boot. If SukiSU Ultra says *"Pending changes — Reboot to apply changes first"*, reboot once before flashing.
+> [!IMPORTANT]
+> **Measured Hardware Output (`~144.2 Hz` physical TE cap):** Live Choreographer testing on `NX789J` (matching the same finding on RedMagic 11 Pro `NX809J`) confirms that while Android `DisplayMode`, `SurfaceFlinger` (`165.00 Hz`), and `msm_drm` (`mdp_transfer_time = 5442 µs`) all run in `165 Hz` mode, `timing@4` reuses `144 Hz`'s Raydium `RM692H5` `2f 00` DCS sequence (`te-using-te-pin = true`), so actual physical TE output stays at **`~144.2 Hz` (`143.8–144.9 Hz` measured)**.
+> What this release *does* genuinely deliver right now: **unlocks true `~144.2 Hz` across 3rd-party apps & custom launchers** (bypassing RedMagicOS's `120 Hz` cap while keeping **Auto** at `60–144 Hz` and **Camera** at `60 Hz`), plus `171%` SF offsets (`0.3/s` missed frames, `0` DSI errors).
+
+> ⚠️ **KernelSU / SukiSU Ultra Note:** Keep `meta-overlayfs` / `meta-overlayfsx` enabled so `/vendor/etc/display/` overlays mount at boot. If SukiSU Ultra says *"Pending changes — Reboot to apply changes first"*, reboot once before flashing. If Module Conflict Detector reports `[LOW][path_collision] /vendor (entry_types=symlink)` alongside GPU drivers, it is a harmless KernelSU `/vendor` directory-symlink false positive (zero overlapping files).
 
 ---
 
