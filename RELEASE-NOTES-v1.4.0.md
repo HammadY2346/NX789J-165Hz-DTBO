@@ -23,8 +23,6 @@ Tested on **RedMagic 10 / 10S Pro (`NX789J`)** running Android 16 (`RedMagicOS11
 |---|---|---|
 | [`nx789j_165hz_aio_v1.3.0.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_aio_v1.3.0.zip) | **Yes** | Flashes `165 Hz` DTBO + `171%` SF offsets + thermal `165`; Auto stays `60–144 Hz`, selecting **`165 Hz`** exposes cosmetic `165 Hz` in software while `lock_refresh_rate=1` unlocks `120 → ~144.2 Hz` physically |
 | [`nx789j_165hz_display_fix_v1.2.3_smart_auto.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2.3_smart_auto.zip) | No | Same Smart Auto Watcher + `171%` SF offsets + thermal `165` as AIO (without the DTBO flasher) |
-| [`nx789j_165hz_display_fix_v1.2.1_stock_auto.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2.1_stock_auto.zip) | No | `171%` SF offsets + thermal `165` + game override `165` only (no watcher, stock `120 Hz` app cap remains) |
-| [`nx789j_165hz_display_fix_v1.2_full_165hz.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2_full_165hz.zip) | No | Aggressive preset forcing `zte_feature_lockrefreshrate_automode=165` and `peak_refresh_rate=165.0` |
 | [`NX789J-165Hz-dtbo-A16-installer-v1.0.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.0/NX789J-165Hz-dtbo-A16-installer-v1.0.zip) | **Yes** | Standalone Android 16 `165 Hz` DTBO installer only (`timing@4`) |
 
 ---

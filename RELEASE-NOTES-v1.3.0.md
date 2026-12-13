@@ -32,10 +32,8 @@ Tested on **RedMagic 10 / 10S Pro (`NX789J`)** running Android 16 (`RedMagicOS11
 
 ## Assets
 
-- **`nx789j_165hz_aio_v1.3.0.zip`** *(Recommended)* — All-in-One: 165 Hz DTBO (Android 16) + Display Fix `v1.2.3` (`14,398,340` bytes)
+- **`nx789j_165hz_aio_v1.3.0.zip`** *(Recommended for `165 Hz` DTBO)* — All-in-One: 165 Hz DTBO (Android 16) + Display Fix `v1.2.3` (`14,398,340` bytes)
 - **`nx789j_165hz_display_fix_v1.2.3_smart_auto.zip`** — Standalone Display Fix (Smart Auto Watcher + `lock_refresh_rate` 120 Hz cap fix; use if 165 Hz DTBO is already flashed) (`12,898` bytes)
-- **`nx789j_165hz_display_fix_v1.2.1_stock_auto.zip`** — Standalone Display Fix without Smart Auto Watcher (`10,643` bytes)
-- **`nx789j_165hz_display_fix_v1.2_full_165hz.zip`** — Standalone Display Fix setting `zte_feature_lockrefreshrate_automode=165` & `peak_refresh_rate=165.0` (`10,779` bytes)
 
 > Looking for DTBO-only or raw `.img` files (or Android 15)? They remain available on [**v1.0**](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/tag/v1.0).
 
@@ -44,6 +42,4 @@ Tested on **RedMagic 10 / 10S Pro (`NX789J`)** running Android 16 (`RedMagicOS11
 ```text
 4abc499cb1b7ed25a8f38e792daa5d286f8ce81bc9dfe24683ce0c3edbcefed8  nx789j_165hz_aio_v1.3.0.zip
 53edb09e1bc053c90ac34b1bda65ac058abe4594d08d41ec609d541984e1bb8c  nx789j_165hz_display_fix_v1.2.3_smart_auto.zip
-f54d6c957e0232ec1accad3f828ecf76a33748c2df5cf05f2103f893adb2de6e  nx789j_165hz_display_fix_v1.2.1_stock_auto.zip
-14f7f7eb344270f7522915081c9e7128aad1e045bbe40bbdd9e4891e1e23b7dd  nx789j_165hz_display_fix_v1.2_full_165hz.zip
 ```

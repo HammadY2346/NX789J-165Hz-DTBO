@@ -77,8 +77,6 @@ All display modules share `id=nx789j_165hz_display_fix`, so flashing one cleanly
 |---|---|---|
 | **All-in-One (`v1.3.0-aio`)** | Flashes `165 Hz` DTBO + `171%` SF Offsets + Thermal `165` + Smart Auto Watcher: **Auto** stays `60–144 Hz`; **`165 Hz`** exposes cosmetic `165 Hz` in software + unlocks `120 → ~144.2 Hz` physically across apps + OTA-safe rollback | [`nx789j_165hz_aio_v1.3.0.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_aio_v1.3.0.zip) |
 | **Display Fix Only (`v1.2.3-smart-auto`)** | Same watcher, `171%` SF offsets, and thermal `165` as AIO (without DTBO flasher; use if `v1.0` `165 Hz` DTBO is already flashed) | [`nx789j_165hz_display_fix_v1.2.3_smart_auto.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2.3_smart_auto.zip) |
-| **Display Fix Only (`v1.2.1-stock-auto`)** | `171%` SF offsets + thermal `165` + game override `165` only (no watcher, leaves ZTE Auto & `120 Hz` app cap untouched) | [`nx789j_165hz_display_fix_v1.2.1_stock_auto.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2.1_stock_auto.zip) |
-| **Display Fix Only (`v1.2-full-165hz`)** | Aggressive preset forcing `zte_feature_lockrefreshrate_automode=165` and `peak_refresh_rate=165.0` | [`nx789j_165hz_display_fix_v1.2_full_165hz.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v1.3.0/nx789j_165hz_display_fix_v1.2_full_165hz.zip) |
 
 ### DTBO-Only / Raw Images (`v1.0`)
 
