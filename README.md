@@ -10,16 +10,16 @@ Adds a **`165 Hz` software display mode (`timing@4`)**, tuned SurfaceFlinger off
 ![refresh](https://img.shields.io/badge/refresh-144Hz%20%E2%86%92%20165Hz-orange)
 
 > [!IMPORTANT]
-> **Measured Hardware Output (`~144.2 Hz` physical TE cap):** Live Choreographer/frame-rate measurement on `NX789J` (matching the same finding on RedMagic 11 Pro `NX809J`) confirms that while Android `DisplayMode`, `SurfaceFlinger` (`165.00 Hz`, `SF duration 10.36 ms`), and `msm_drm` (`mdp_transfer_time = 5442 µs`) all switch to `165 Hz` mode, `timing@4` reuses `timing@3` (`144 Hz`)'s 522-byte Raydium `RM692H5` `2f 00` DCS command with `qcom,mdss-dsi-te-using-te-pin = true`. Because the DDIC's hardware TE pin still pulses at **`~144.2 Hz` (`143.8–144.9 Hz` measured)**, actual physical panel output remains capped around `~144.2 Hz` until a real `>144 Hz` `RM692H5` DCS command is discovered.
+> **`165 Hz` is Software / Cosmetic Only on `RM692H5` (Hardware Limit: `~144.2 Hz`):**
+> Android `DisplayMode`, RedMagicOS (`resultFps=165`), `SurfaceFlinger` (`165.00 Hz`, `SF duration 10.36 ms`), Qualcomm HWC (`TransferTime: 5442 µs`), and `msm_drm` can all unlock and pace at `165 Hz` in software, **but true physical `165 Hz` cannot be achieved because of a hardware DDIC limitation** on the Raydium `RM692H5` panel (`te-using-te-pin = true`). Live `PresentFence` testing across `2f 00`, every unlisted `0x2f` slot (`01–04`, `11–13`), and RedMagic 12 Pro+ (`RM692M0`) firmware analysis confirmed that Raydium burns refresh profiles into factory DDIC MTP banks and `RM692H5`'s hardware ceiling is **`~144.2 Hz` (`144.12–144.28 Hz` measured)** — matching the same finding on RedMagic 11 Pro (`NX809J`).
 >
-> **What `v1.3.0-aio` / `v1.2.3-smart-auto` genuinely delivers right now:**
-> 1. **Unlocks true `~144.2 Hz` in 3rd-party apps & custom launchers** by bypassing RedMagicOS's `120 Hz` per-app cap (`lock_refresh_rate=1` only when `mode=5` is active; **Auto** stays stock `60–144 Hz` and **Camera** stays `60 Hz`).
-> 2. **Exposes `165 Hz` to apps/games** querying `Display.getRefreshRate()` and shortens MIPI DSI burst transfer time (`6235 µs → 5442 µs`) with tuned `171%` SF offsets (`0.3/s` missed frames, `0` kernel DSI errors).
+> **What `v1.3.0-aio` / `v1.2.3-smart-auto` genuinely achieves (`120 Hz → ~144.2 Hz` in all apps):**
+> 1. **Unlocks true `~144.2 Hz` across 3rd-party apps & custom launchers:** Even in stock `144 Hz` (`mode=4`), ZTE / RedMagicOS caps non-whitelisted apps at **`120 Hz`**. Our Smart Auto Watcher (`lock_refresh_rate=1` only when `mode=5` is active) lifts third-party apps from `120 Hz` up to the panel's true **`~144.2 Hz`** scanout while keeping **Auto** at stock `60–144 Hz` and **Camera** at `60 Hz`.
+> 2. **Exposes a clean `165 Hz` software mode (`5442 µs` burst transfer time):** Apps querying `Display.getRefreshRate()` see `165 Hz`, paired with tuned `171%` SF offsets (`0.3/s` missed frames, `0` kernel DSI errors).
 
-> ⚠️ **Read the warnings.** This drives the panel above its rated 144 Hz by
-> modifying the device-tree overlay. A bad flash gives a **black screen**
-> (recoverable) and, in rare cases, could stress the panel. Flashing is at your
-> own risk. Keep your stock `dtbo` backup.
+> ⚠️ **Read the warnings.** Modifying the device-tree overlay (`dtbo`) always carries risk:
+> a bad flash gives a **black screen** (recoverable via EDL/slot restore), and running
+> custom DTBOs is at your own risk. Always keep your stock `dtbo` backup.
 
 > ⚠️ **Android 15: not recommended for now.** On Android 15 (RedMagic OS 10),
 > **Settings → Display → Refresh rate does not show 165 Hz** even after flashing;
@@ -165,14 +165,23 @@ An OTA resets `dtbo` to stock. Just flash `nx789j_165hz_aio_v1.3.0.zip` (or the 
 
 ## Why SurfaceFlinger reports 165 Hz while TE stays ~144.2 Hz
 
-This mod defines a **discrete `165 Hz` DTBO mode** (`framerate = 165`, `mdp-transfer-time-us = 5442`, `DynFPS:false`, policy `[165,165]`) so the SoC display pipeline (`SurfaceFlinger` and `msm_drm`) does not hunt or fail mode-matching, and `advanced_sf_offsets.xml` (`171%`) keeps missed frames at `0.3/s` with `0` DSI errors. However, because the Raydium `RM692H5` DDIC (`te-using-te-pin = true`) receives the same `0x2f 0x00` command as stock `144 Hz`, physical TE-gated frame output stays at **`~144.2 Hz`**. True `>144 Hz` physical refresh on `NX789J` (and `NX809J`) requires discovering a higher-rate factory DCS sequence for `RM692H5` without risking undocumented DDIC register writes.
+This mod defines a **discrete `165 Hz` software DTBO mode** (`framerate = 165`, `mdp-transfer-time-us = 5442`, `DynFPS:false`, policy `[165,165]`) so the SoC display pipeline (`SurfaceFlinger` and `msm_drm`) does not hunt or fail mode-matching, and `advanced_sf_offsets.xml` (`171%`) keeps missed frames at `0.3/s` with `0` DSI errors.
+
+However, physical output remains capped at **`~144.2 Hz`** because of a hardware DDIC limitation on Raydium `RM692H5` (`te-using-te-pin = true`). Live `0x2f` bank probing across every unlisted code and direct inspection of RedMagic 12 Pro+ (`RedMagicOS 12.0.21`) firmware proved why:
+
+| Probe / Firmware | Panel / DDIC | `2f` Bank Code | Software Mode | Physical `PresentFence` Output | Kernel DSI Errors |
+|---|---|---|---:|---:|---:|
+| `NX789J` (`timing@4` baseline) | BOE `BF237` / `RM692H5` | `2f 00` | `165.00 Hz` (`5442 µs`) | `~144.2 Hz` (`6.938 ms`) | `0` |
+| `NX789J` (`0x2f` slot probes `01–04`) | BOE `BF237` / `RM692H5` | `2f 01 / 02 / 03 / 04` | `165.00 Hz` (`5442 µs`) | `144.16–144.28 Hz` (`6.931–6.937 ms`) | `0` |
+| `NX789J` (`0x2f` slot probes `11–13`) | BOE `BF237` / `RM692H5` | `2f 11 / 12 / 13` | `165.00 Hz` (`5442 µs`) | `144.12–144.17 Hz` (`6.936–6.938 ms`) | `0` |
+| RedMagic 12 Pro+ (`dtbo.img`) | BOE `BF491` / **`RM692M0`** | `2f 12` (`165`) / `2f 13` (`185`) | Native `165 / 185 Hz` | Native DDIC MTP banks | — |
+
+On `RM692M0` (RedMagic 12 Pro+), `165 Hz` (`2f 12`) and `185 Hz` (`2f 13`) differ by only that single `2f` bank-selector byte out of `163` init commands (using incompatible private vendor `fe` pages) — proving Raydium burns refresh-rate tables into factory DDIC MTP memory rather than computing them in DTBO commands. Without a factory `>144 Hz` `RM692H5` MTP bank, `165 Hz` remains **cosmetic/software-side only**, while `lock_refresh_rate=1` still delivers a real upgrade by lifting ZTE's **`120 Hz` third-party app cap** to the panel's true **`~144.2 Hz`** hardware limit.
 
 ## Credits
 
 - **Inspiration — [KahramanEdit](https://github.com/KahramanEdit/NX809J-165Hz-DTBO)**:
-  their NX809J (RedMagic 11 Pro) project showed that an RM692H5 panel can be driven
-  past its stock cap with a device-tree change. That proved the idea was possible —
-  thanks for the spark.
+  their NX809J (RedMagic 11 Pro) project explored exposing a `timing@4` `165 Hz` mode on `RM692H5` via DTBO. Thanks for the spark.
 - **Built by Hammad Yasin** ([@HammadY2346](https://github.com/HammadY2346)):
   this is an **independent, from-scratch** mod for the NX789J, **not a port**. No
   NX809J files are used — the two phones have different SoCs (SM8750 vs SM8850) and

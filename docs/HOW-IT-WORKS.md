@@ -4,9 +4,11 @@
 
 The RedMagic 10 Pro / 10S Pro uses a **Raydium RM692H5** DDIC panel
 (`BF237_RM692H5_6P8_DEV0/DEV1_DSC_CMD`), 1216×2688, DSC 8bpp, driven **command
-mode** (`dsi_cmd_mode`) off a Snapdragon 8 Elite (SM8750, SoC id `0x26a`). It's the
-same DDIC family as the RedMagic 11 Pro, which is already pushed to 165 Hz — so the
-silicon has the headroom; stock firmware just doesn't expose a mode above 144.
+mode** (`dsi_cmd_mode`) off a Snapdragon 8 Elite (SM8750, SoC id `0x26a`). Both
+`NX789J` and RedMagic 11 Pro (`NX809J`) use the same `RM692H5` family, where stock
+firmware exposes modes up to 144 Hz in software while ZTE caps third-party apps
+at 120 Hz. *(See Part 2, Section 4 for hardware DDIC TE testing showing why `165 Hz`
+is software/cosmetic only on `RM692H5` while true `~144.2 Hz` across apps is achievable.)*
 
 ## Stock timings
 
@@ -98,4 +100,13 @@ Even with `165 Hz` selected in Display Settings (`refresh_rate_mode = 5`), third
 - **DCS Register Reality (`2f 00`):** Inspecting `dtbo_165.img` at the DCS command level showed that `timing@4` (`165 Hz`, `5442 µs`) sends the exact same 522-byte `qcom,mdss-dsi-timing-switch-command` (`fe 00`, `2f 00`, Raydium `fe 5a` / `fe 5b`) as `timing@3` (`144 Hz`, `6235 µs`).
 - **Live Output Measurement:** On `NX789J` (`RedMagicOS11.0.14MR`) with `v1.3.0-aio` active (`refresh_rate_mode=5`, `lock_refresh_rate=1`, `resultFps=165`, `SurfaceFlinger activeMode = 165.00 Hz`, `TransferTime = 5442us`), live Choreographer/frame-rate measurement (`Current settings: 165Hz`) records **`143.8–144.9 Hz` (`144.3 Hz` average)**.
 - **Cross-Device Confirmation (`NX809J`):** Binary inspection of `KahramanEdit/NX809J-165Hz-DTBO` (`v2.0` `dtbo_a_165hz.img`, `BF375_RM692H5_6P8_MAGIC_DSC_CMD`) shows the exact same 3-field edit (`timing@3` `6235 µs` → `timing@4` `5454 µs`, `999`-byte `2f 00` command unchanged), and RedMagic 11 Pro users independently observed the exact same `~144 Hz` physical output ceiling.
-- **Why:** Because `RM692H5` operates in `dsi_cmd_mode` with `qcom,mdss-dsi-te-using-te-pin = true`, HWComposer waits on the DDIC's physical TE pin. `0x2f 0x00` selects the `144 Hz` factory MTP bank on the DDIC rather than an "auto/max" mode, so physical scanout stays at `~144.2 Hz`. Undocumented Raydium DDIC pages (`fe 34 / 5a / 5b / d2`) are intentionally left untouched for OLED panel safety, while `lock_refresh_rate=1` still gives third-party apps a genuine upgrade from RedMagicOS's `120 Hz` cap to `~144.2 Hz` (`0.3/s` missed frames, `0` kernel DSI errors).
+- **Exhaustive `0x2f` Bank Probing on `RM692H5` (`NX789J`):** To test whether `RM692H5` contains any hidden factory MTP bank above `144 Hz`, all unlisted `0x2f` slot values (`01–04` and `11–13`) were patched strictly inside `timing@4`'s `qcom,mdss-dsi-timing-switch-command` and measured live on-device at `165.00 Hz` (`TransferTime: 5442us`, `dmesg_errs: 0`):
+  - `2f 01`: `PresentFence` `144.16 Hz` (`6.937 ms`, `n=189`)
+  - `2f 02`: `PresentFence` `144.28 Hz` (`6.931 ms`, `n=188`, `gfx_hz 165.0 Hz`)
+  - `2f 03`: `PresentFence` `144.23 Hz` (`6.933 ms`, `n=188`)
+  - `2f 04`: `gfxinfo` `144.26 Hz` (`6.932 ms`, `n=119`)
+  - `2f 11`: `PresentFence` `144.12 Hz` (`6.938 ms`, `n=164`)
+  - `2f 12`: `PresentFence` `144.17 Hz` (`6.936 ms`, `n=182`)
+  - `2f 13`: `PresentFence` `144.14 Hz` (`6.938 ms`, `n=189`, `gfx_hz 165.0 Hz`)
+- **Cross-Check Against RedMagic 12 Pro+ (`RedMagicOS 12.0.21` `dtbo.img`):** Inspection of RedMagic 12 Pro+ firmware shows BOE `BF491` + a newer **Raydium `RM692M0`** DDIC (`BF491_RM692M0_6P85_MAGIC12_DSC_CMD`), whose `timing-switch-command` uses only `fe 00`, `2f <bank>` (`60=15`, `90=14`, `120=00`, `144=11`, `165=12`, `185=13`) and whose `163`-command `on-command` differs by just one command (`2f 12` vs `2f 13`) between `165 Hz` and `185 Hz`, with an incompatible private `fe` page map. This proves Raydium bakes refresh-rate profiles into factory MTP silicon rather than DTBO timing math.
+- **Why (`RM692H5` Hardware Ceiling):** Because `RM692H5` operates in `dsi_cmd_mode` with `qcom,mdss-dsi-te-using-te-pin = true`, HWComposer waits on the DDIC's physical TE pin. Since `RM692H5` has no factory MTP bank above `144 Hz`, **`165 Hz` is purely cosmetic/software-side at the physical panel level**, while `lock_refresh_rate=1` still gives third-party apps a genuine upgrade from ZTE's **`120 Hz` cap** to the panel's true **`~144.2 Hz`** hardware limit (`0.3/s` missed frames, `0` kernel DSI errors). Undocumented Raydium vendor pages (`fe 34 / 5a / 5b / d2`) are intentionally left untouched for OLED panel safety.
