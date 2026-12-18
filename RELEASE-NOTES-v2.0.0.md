@@ -1,6 +1,6 @@
 # v2.0.0 — True 165Hz / 185Hz / 200Hz On-Device DTBO Auto-Patcher
 
-**Download:** [`nx789j_165hz_autopatcher_v2.0.0.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v2.0.0/nx789j_165hz_autopatcher_v2.0.0.zip)  
+**Download:** [`nx789j_165hz_autopatcher_v2.0.0.zip`](https://github.com/HammadY2346/NX789J-165Hz-185Hz-200Hz-DTBO-AutoPatcher/releases/download/v2.0.0/nx789j_165hz_autopatcher_v2.0.0.zip)  
 **Size:** `44,507` bytes (~43 KB)  
 **SHA-256:** `fe3ede1feaab28b8296d532fe9c1c0e4a75e056d96198b891d2349d8cfbf1537`
 

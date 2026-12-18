@@ -16,7 +16,7 @@ Universal **on-device DTBO auto-patching Magisk / KernelSU module** + display un
 ## Download Latest Release (`v2.0.0`)
 
 - **Universal On-Device Auto-Patcher (`44,507` B):**  
-  [nx789j_165hz_autopatcher_v2.0.0.zip](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v2.0.0/nx789j_165hz_autopatcher_v2.0.0.zip)
+  [nx789j_165hz_autopatcher_v2.0.0.zip](https://github.com/HammadY2346/NX789J-165Hz-185Hz-200Hz-DTBO-AutoPatcher/releases/download/v2.0.0/nx789j_165hz_autopatcher_v2.0.0.zip)
 - **SHA-256:** `fe3ede1feaab28b8296d532fe9c1c0e4a75e056d96198b891d2349d8cfbf1537`
 
 ### Why v2.0.0 Ships Zero Prebuilt `dtbo.img` (OTA-Proof!)
@@ -93,7 +93,7 @@ Even at `144 Hz`, RedMagicOS's `ScreenRefreshRateController.isNonStandardFpsMode
 > Modifying `dtbo` always carries risk (a corrupted flash can cause a black screen, recoverable via 9008 EDL or switching slot / restoring your `/sdcard/dtbo_stock_<slot>_*.img` backup). On **Android 15** (RedMagicOS 10), Settings caps the UI list at `144 Hz` and forcing `165 Hz` via third-party LSPosed modules caused flicker/reboots — **Android 16 (`RedMagicOS 11`) is strongly recommended**.
 
 ### Option A: Flash via KernelSU / SukiSU Ultra / Magisk / APatch Manager
-1. Download [`nx789j_165hz_autopatcher_v2.0.0.zip`](https://github.com/HammadY2346/NX789J-165Hz-DTBO/releases/download/v2.0.0/nx789j_165hz_autopatcher_v2.0.0.zip).
+1. Download [`nx789j_165hz_autopatcher_v2.0.0.zip`](https://github.com/HammadY2346/NX789J-165Hz-185Hz-200Hz-DTBO-AutoPatcher/releases/download/v2.0.0/nx789j_165hz_autopatcher_v2.0.0.zip).
 2. Flash in your root Manager and press **`Vol+` / `Vol-`** to choose your preset.
 3. **Reboot** once applied. *(If `meta-overlayfsx` says Pending changes, reboot first then install.)*
 
